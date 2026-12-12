@@ -50,7 +50,8 @@ namespace TempWidgetV3
 
         private Computer computer;
         private Forms.NotifyIcon? trayIcon;
-        private Action? refreshTrayTexts;
+        private Forms.ContextMenuStrip? sharedMenu;
+        private Action? refreshMenuTexts;
         private AppStrings strings = AppStrings.FromSetting("Auto");
         private string currentLanguageSetting = "Auto";
         private double normalOpacity = 0.45;
@@ -500,56 +501,11 @@ namespace TempWidgetV3
             currentLanguageSetting = AppStrings.NormalizeLanguageSetting(languageSetting);
             strings = AppStrings.FromSetting(currentLanguageSetting);
 
-            ApplyWpfMenuLocalization();
-            refreshTrayTexts?.Invoke();
+            refreshMenuTexts?.Invoke();
             UpdateTrayTooltip();
 
             if (save)
                 SaveSettings();
-        }
-
-        private void ApplyWpfMenuLocalization()
-        {
-            TopmostMenuItem.Header = strings.MenuTopmost;
-            ClickThroughMenuItem.Header = strings.MenuClickThrough;
-            StartWithWindowsMenuItem.Header = strings.MenuStartWithWindows;
-            HoverMenuItem.Header = strings.MenuHover;
-            OpacityMenuItem.Header = strings.MenuOpacity;
-            ColorThemeMenuItem.Header = strings.MenuColorTheme;
-            LanguageMenuItem.Header = strings.MenuLanguage;
-            ResetPositionMenuItem.Header = strings.MenuResetPosition;
-            DiagnosticsMenuItem.Header = strings.MenuDiagnostics;
-            ExitMenuItem.Header = strings.MenuExit;
-
-            foreach (var option in OpacityMenuItem.Items.OfType<MenuItem>())
-            {
-                if (double.TryParse(option.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
-                {
-                    int bgPct = (int)Math.Round(val * 100);
-                    int textPct = (int)Math.Round(Math.Min(1.0, val + ContentOpacityBoost) * 100);
-                    option.Header = strings.FormatOpacityOption(bgPct, textPct);
-                }
-            }
-
-            foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
-            {
-                if (option.Tag is string key)
-                    option.Header = strings.GetThemeLabel(key);
-            }
-
-            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
-            {
-                if (option.Tag is string langTag)
-                {
-                    option.Header = langTag switch
-                    {
-                        "Auto" => strings.MenuLanguageAuto,
-                        "en" => strings.MenuLanguageEnglish,
-                        "tr" => strings.MenuLanguageTurkish,
-                        _ => option.Header
-                    };
-                }
-            }
         }
 
         private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
@@ -857,94 +813,6 @@ namespace TempWidgetV3
             settings.Save();
         }
 
-        // WPF Sağ Tık Menüsü
-        private void ContextMenu_Opened(object sender, RoutedEventArgs e)
-        {
-            isContextMenuOpen = true;
-            TopmostMenuItem.IsChecked = Topmost;
-            ClickThroughMenuItem.IsChecked = clickThrough;
-            StartWithWindowsMenuItem.IsChecked = IsStartWithWindowsEnabled();
-            HoverMenuItem.IsChecked = hoverEnabled;
-
-            foreach (var option in OpacityMenuItem.Items.OfType<MenuItem>())
-            {
-                if (double.TryParse(option.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
-                    option.IsChecked = Math.Abs(val - normalOpacity) < 0.01;
-            }
-
-            foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
-            {
-                option.IsChecked = string.Equals(option.Tag?.ToString(), currentThemeKey, StringComparison.OrdinalIgnoreCase);
-            }
-
-            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
-            {
-                option.IsChecked = string.Equals(option.Tag?.ToString(), currentLanguageSetting, StringComparison.OrdinalIgnoreCase);
-            }
-        }
-
-        private void ContextMenu_Closed(object sender, RoutedEventArgs e)
-        {
-            isContextMenuOpen = false;
-
-            if (!IsMouseOver || !hoverEnabled || clickThrough)
-                AnimateLayersOpacity(fullBright: false);
-        }
-
-        private void TopmostMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetTopmost(item.IsChecked);
-        }
-
-        private void ClickThroughMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetClickThrough(item.IsChecked);
-        }
-
-        private async void StartWithWindowsMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-            {
-                bool targetState = item.IsChecked;
-                bool success = await SetStartWithWindowsAsync(targetState);
-                if (!success)
-                    item.IsChecked = !targetState;
-            }
-        }
-
-        private void HoverMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetHoverEnabled(item.IsChecked);
-        }
-
-        private void OpacityMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item &&
-                double.TryParse(item.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-            {
-                SetNormalOpacity(value);
-            }
-        }
-
-        private void ColorThemeMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item && item.Tag is string themeKey)
-                ApplyColorTheme(themeKey);
-        }
-
-        private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item && item.Tag is string languageTag)
-                ApplyLanguage(languageTag);
-        }
-
-        private void ResetPositionMenuItem_Click(object sender, RoutedEventArgs e) => ResetPosition();
-        private void DiagnosticsMenuItem_Click(object sender, RoutedEventArgs e) => ShowSensorDiagnostics();
-        private void ExitMenuItem_Click(object sender, RoutedEventArgs e) => Close();
-
         // Fare Etkileşimleri
         private void Window_MouseEnter(object sender, MouseEventArgs e)
         {
@@ -976,7 +844,32 @@ namespace TempWidgetV3
             }
         }
 
-        // Sistem Tepsisi (Tray Icon)
+        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseRightButtonUp(e);
+
+            if (!clickThrough && sharedMenu is not null)
+            {
+                e.Handled = true;
+                ShowSharedContextMenuAtCursor();
+            }
+        }
+
+        private void ShowSharedContextMenuAtCursor()
+        {
+            if (sharedMenu is null || isClosing)
+                return;
+
+            // Hem widget'ta hem sistem tepsisinde birebir aynı kompakt koyu menüyü aç.
+            var cursor = Forms.Control.MousePosition;
+            sharedMenu.Show(cursor);
+
+            // Menü dışına tıklandığında otomatik kapanması için odağı menüye geçir.
+            if (sharedMenu.Handle != IntPtr.Zero)
+                SetForegroundWindow(sharedMenu.Handle);
+        }
+
+        // Ortak Kompakt Menü ve Sistem Tepsisi (Tray Icon)
         private void InitializeTrayIcon()
         {
             var darkBg = Drawing.Color.FromArgb(30, 34, 44);
@@ -1091,7 +984,7 @@ namespace TempWidgetV3
                 exitItem
             });
 
-            refreshTrayTexts = () =>
+            refreshMenuTexts = () =>
             {
                 topmostItem.Text = strings.MenuTopmost;
                 lockItem.Text = strings.MenuClickThrough;
@@ -1127,6 +1020,7 @@ namespace TempWidgetV3
 
             menu.Opening += (_, _) =>
             {
+                isContextMenuOpen = true;
                 topmostItem.Checked = Topmost;
                 lockItem.Checked = clickThrough;
                 startupItem.Checked = IsStartWithWindowsEnabled();
@@ -1143,6 +1037,18 @@ namespace TempWidgetV3
             };
 
             menu.Opened += (_, _) => ApplyRoundedCorners(menu.Handle);
+
+            menu.Closed += (_, _) =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    isContextMenuOpen = false;
+                    if (!isClosing && (!IsMouseOver || !hoverEnabled || clickThrough))
+                        AnimateLayersOpacity(fullBright: false);
+                });
+            };
+
+            sharedMenu = menu;
 
             var activeTheme = ResolveTheme(currentThemeKey);
             trayIcon = new Forms.NotifyIcon
@@ -1385,6 +1291,7 @@ namespace TempWidgetV3
                 trayIcon = null;
             }
 
+            sharedMenu = null;
             pollCts.Dispose();
             base.OnClosed(e);
         }
@@ -1462,6 +1369,10 @@ namespace TempWidgetV3
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DestroyIcon(IntPtr hIcon);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);

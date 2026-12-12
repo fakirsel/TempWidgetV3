@@ -1,6 +1,6 @@
-# TempWidgetV3 (v3.1.0) — Windows 11 CPU/GPU Sıcaklık Widget'ı Kapsamlı Proje Dokümantasyonu
+# TempWidgetV3 (v3.1.1) — Windows 11 CPU/GPU Sıcaklık Widget'ı Kapsamlı Proje Dokümantasyonu
 
-Bu doküman, **TempWidgetV3 (v3.1.0)** uygulamasının amacını, V2'den V3.1'e yapılan tüm teknik iyileştirmeleri, mimari kararlarını, eksiksiz kaynak kodlarını ve sıfırdan tek dosyalık (`.exe`) kurulumsuz sürüm oluşturma adımlarını içerir. Bu dosyayı alan bir geliştirici, ek bir kaynağa ihtiyaç duymadan projeyi birebir yeniden oluşturup derleyebilir.
+Bu doküman, **TempWidgetV3 (v3.1.1)** uygulamasının amacını, V2'den V3.1.1'e yapılan tüm teknik iyileştirmeleri, mimari kararlarını, eksiksiz kaynak kodlarını ve sıfırdan tek dosyalık (`.exe`) kurulumsuz sürüm oluşturma adımlarını içerir. Bu dosyayı alan bir geliştirici, ek bir kaynağa ihtiyaç duymadan projeyi birebir yeniden oluşturup derleyebilir.
 
 ---
 
@@ -22,9 +22,10 @@ Bu doküman, **TempWidgetV3 (v3.1.0)** uygulamasının amacını, V2'den V3.1'e 
 
 ---
 
-## 2. V2'den V3.1'e Yapılan Teknik İyileştirmeler
+## 2. V2'den V3.1.1'e Yapılan Teknik İyileştirmeler
 
-1. **Çift Dil Desteği (`v3.1.0` — `AppStrings.cs`):** Sistem diline göre otomatik İngilizce/Türkçe açılış ve menüden anında dil değiştirme eklendi.
+1. **Tekleşmiş Kompakt Koyu Menü (`v3.1.1`):** Widget sağ tık menüsü ve sistem tepsisi menüsü aynı özel `DarkMenuRenderer` (`ContextMenuStrip`) üzerinde birleştirilerek her iki noktada birebir aynı kompakt görünüm sağlandı.
+2. **Çift Dil Desteği (`v3.1.0` — `AppStrings.cs`):** Sistem diline göre otomatik İngilizce/Türkçe açılış ve menüden anında dil değiştirme eklendi.
 2. **Tek Örnek (`Mutex`) Koruması:** `App.xaml.cs` içinde `Local\TempWidgetV3_SingleInstance` mutex'i ile çift açılma engellendi.
 3. **Çoklu GPU Sensör Önceliği Düzeltmesi:** `SelectGpuSensor` içinde GPU önceliği (`NVIDIA > AMD > Intel`) korunarak her kart kendi içinde değerlendirilir.
 4. **Kapanış Güvenliği:** `volatile bool isClosing`, `CancellationToken` aktarımı ve `pollTask.Wait(500ms)` ile kapanış anında `ObjectDisposedException` riski giderildi.
@@ -178,7 +179,7 @@ $bw.Close(); $fs.Close()
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>TempWidgetV3</AssemblyName>
     <RootNamespace>TempWidgetV3</RootNamespace>
-    <Version>3.1.0</Version>
+    <Version>3.1.1</Version>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -216,7 +217,7 @@ $bw.Close(); $fs.Close()
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="3.1.0.0" name="TempWidgetV3.app"/>
+  <assemblyIdentity version="3.1.1.0" name="TempWidgetV3.app"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
@@ -549,86 +550,6 @@ namespace TempWidgetV3
     <Border Background="Transparent"
             CornerRadius="12"
             SnapsToDevicePixels="True">
-        <Border.ContextMenu>
-            <ContextMenu x:Name="WidgetContextMenu"
-                         FontSize="12"
-                         Padding="2"
-                         Opened="ContextMenu_Opened"
-                         Closed="ContextMenu_Closed">
-                <ContextMenu.Resources>
-                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                        <Setter Property="FontSize" Value="12"/>
-                        <Setter Property="MinHeight" Value="24"/>
-                        <Setter Property="Padding" Value="6,3"/>
-                    </Style>
-                </ContextMenu.Resources>
-
-                <MenuItem x:Name="TopmostMenuItem"
-                          Header="Always on top"
-                          IsCheckable="True"
-                          Click="TopmostMenuItem_Click"/>
-
-                <MenuItem x:Name="ClickThroughMenuItem"
-                          Header="Game lock (click-through)"
-                          IsCheckable="True"
-                          Click="ClickThroughMenuItem_Click"/>
-
-                <MenuItem x:Name="StartWithWindowsMenuItem"
-                          Header="Start with Windows"
-                          IsCheckable="True"
-                          Click="StartWithWindowsMenuItem_Click"/>
-
-                <Separator Margin="4,2"/>
-
-                <MenuItem x:Name="HoverMenuItem"
-                          Header="Brighten on mouse hover"
-                          IsCheckable="True"
-                          Click="HoverMenuItem_Click"/>
-
-                <MenuItem x:Name="OpacityMenuItem"
-                          Header="Normal opacity">
-                    <MenuItem Header="20% (Text 50%)" IsCheckable="True" Tag="0.20" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="30% (Text 60%)" IsCheckable="True" Tag="0.30" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="45% (Text 75%)" IsCheckable="True" Tag="0.45" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="60% (Text 90%)" IsCheckable="True" Tag="0.60" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="80% (Text 100%)" IsCheckable="True" Tag="0.80" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="100%" IsCheckable="True" Tag="1.00" Click="OpacityMenuItem_Click"/>
-                </MenuItem>
-
-                <MenuItem x:Name="ColorThemeMenuItem"
-                          Header="Color theme">
-                    <MenuItem Header="Orange &amp; Green" IsCheckable="True" Tag="OrangeGreen" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Ice Blue &amp; Orange" IsCheckable="True" Tag="BlueOrange" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Green &amp; Coral" IsCheckable="True" Tag="GreenCoral" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Gold &amp; Ice Blue" IsCheckable="True" Tag="GoldBlue" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Blue &amp; Purple (Classic)" IsCheckable="True" Tag="BluePurple" Click="ColorThemeMenuItem_Click"/>
-                </MenuItem>
-
-                <MenuItem x:Name="LanguageMenuItem"
-                          Header="Language / Dil">
-                    <MenuItem Header="Auto (System)" IsCheckable="True" Tag="Auto" Click="LanguageMenuItem_Click"/>
-                    <MenuItem Header="English" IsCheckable="True" Tag="en" Click="LanguageMenuItem_Click"/>
-                    <MenuItem Header="Türkçe" IsCheckable="True" Tag="tr" Click="LanguageMenuItem_Click"/>
-                </MenuItem>
-
-                <Separator Margin="4,2"/>
-
-                <MenuItem x:Name="ResetPositionMenuItem"
-                          Header="Reset position"
-                          Click="ResetPositionMenuItem_Click"/>
-
-                <MenuItem x:Name="DiagnosticsMenuItem"
-                          Header="Sensor diagnostics"
-                          Click="DiagnosticsMenuItem_Click"/>
-
-                <Separator Margin="4,2"/>
-
-                <MenuItem x:Name="ExitMenuItem"
-                          Header="Exit"
-                          Click="ExitMenuItem_Click"/>
-            </ContextMenu>
-        </Border.ContextMenu>
-
         <Grid>
             <!-- Arka Plan Katmanı -->
             <Border x:Name="BackgroundLayer"
@@ -743,7 +664,8 @@ namespace TempWidgetV3
 
         private Computer computer;
         private Forms.NotifyIcon? trayIcon;
-        private Action? refreshTrayTexts;
+        private Forms.ContextMenuStrip? sharedMenu;
+        private Action? refreshMenuTexts;
         private AppStrings strings = AppStrings.FromSetting("Auto");
         private string currentLanguageSetting = "Auto";
         private double normalOpacity = 0.45;
@@ -1193,56 +1115,11 @@ namespace TempWidgetV3
             currentLanguageSetting = AppStrings.NormalizeLanguageSetting(languageSetting);
             strings = AppStrings.FromSetting(currentLanguageSetting);
 
-            ApplyWpfMenuLocalization();
-            refreshTrayTexts?.Invoke();
+            refreshMenuTexts?.Invoke();
             UpdateTrayTooltip();
 
             if (save)
                 SaveSettings();
-        }
-
-        private void ApplyWpfMenuLocalization()
-        {
-            TopmostMenuItem.Header = strings.MenuTopmost;
-            ClickThroughMenuItem.Header = strings.MenuClickThrough;
-            StartWithWindowsMenuItem.Header = strings.MenuStartWithWindows;
-            HoverMenuItem.Header = strings.MenuHover;
-            OpacityMenuItem.Header = strings.MenuOpacity;
-            ColorThemeMenuItem.Header = strings.MenuColorTheme;
-            LanguageMenuItem.Header = strings.MenuLanguage;
-            ResetPositionMenuItem.Header = strings.MenuResetPosition;
-            DiagnosticsMenuItem.Header = strings.MenuDiagnostics;
-            ExitMenuItem.Header = strings.MenuExit;
-
-            foreach (var option in OpacityMenuItem.Items.OfType<MenuItem>())
-            {
-                if (double.TryParse(option.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
-                {
-                    int bgPct = (int)Math.Round(val * 100);
-                    int textPct = (int)Math.Round(Math.Min(1.0, val + ContentOpacityBoost) * 100);
-                    option.Header = strings.FormatOpacityOption(bgPct, textPct);
-                }
-            }
-
-            foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
-            {
-                if (option.Tag is string key)
-                    option.Header = strings.GetThemeLabel(key);
-            }
-
-            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
-            {
-                if (option.Tag is string langTag)
-                {
-                    option.Header = langTag switch
-                    {
-                        "Auto" => strings.MenuLanguageAuto,
-                        "en" => strings.MenuLanguageEnglish,
-                        "tr" => strings.MenuLanguageTurkish,
-                        _ => option.Header
-                    };
-                }
-            }
         }
 
         private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
@@ -1550,94 +1427,6 @@ namespace TempWidgetV3
             settings.Save();
         }
 
-        // WPF Sağ Tık Menüsü
-        private void ContextMenu_Opened(object sender, RoutedEventArgs e)
-        {
-            isContextMenuOpen = true;
-            TopmostMenuItem.IsChecked = Topmost;
-            ClickThroughMenuItem.IsChecked = clickThrough;
-            StartWithWindowsMenuItem.IsChecked = IsStartWithWindowsEnabled();
-            HoverMenuItem.IsChecked = hoverEnabled;
-
-            foreach (var option in OpacityMenuItem.Items.OfType<MenuItem>())
-            {
-                if (double.TryParse(option.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
-                    option.IsChecked = Math.Abs(val - normalOpacity) < 0.01;
-            }
-
-            foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
-            {
-                option.IsChecked = string.Equals(option.Tag?.ToString(), currentThemeKey, StringComparison.OrdinalIgnoreCase);
-            }
-
-            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
-            {
-                option.IsChecked = string.Equals(option.Tag?.ToString(), currentLanguageSetting, StringComparison.OrdinalIgnoreCase);
-            }
-        }
-
-        private void ContextMenu_Closed(object sender, RoutedEventArgs e)
-        {
-            isContextMenuOpen = false;
-
-            if (!IsMouseOver || !hoverEnabled || clickThrough)
-                AnimateLayersOpacity(fullBright: false);
-        }
-
-        private void TopmostMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetTopmost(item.IsChecked);
-        }
-
-        private void ClickThroughMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetClickThrough(item.IsChecked);
-        }
-
-        private async void StartWithWindowsMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-            {
-                bool targetState = item.IsChecked;
-                bool success = await SetStartWithWindowsAsync(targetState);
-                if (!success)
-                    item.IsChecked = !targetState;
-            }
-        }
-
-        private void HoverMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item)
-                SetHoverEnabled(item.IsChecked);
-        }
-
-        private void OpacityMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item &&
-                double.TryParse(item.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-            {
-                SetNormalOpacity(value);
-            }
-        }
-
-        private void ColorThemeMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item && item.Tag is string themeKey)
-                ApplyColorTheme(themeKey);
-        }
-
-        private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem item && item.Tag is string languageTag)
-                ApplyLanguage(languageTag);
-        }
-
-        private void ResetPositionMenuItem_Click(object sender, RoutedEventArgs e) => ResetPosition();
-        private void DiagnosticsMenuItem_Click(object sender, RoutedEventArgs e) => ShowSensorDiagnostics();
-        private void ExitMenuItem_Click(object sender, RoutedEventArgs e) => Close();
-
         // Fare Etkileşimleri
         private void Window_MouseEnter(object sender, MouseEventArgs e)
         {
@@ -1669,7 +1458,32 @@ namespace TempWidgetV3
             }
         }
 
-        // Sistem Tepsisi (Tray Icon)
+        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseRightButtonUp(e);
+
+            if (!clickThrough && sharedMenu is not null)
+            {
+                e.Handled = true;
+                ShowSharedContextMenuAtCursor();
+            }
+        }
+
+        private void ShowSharedContextMenuAtCursor()
+        {
+            if (sharedMenu is null || isClosing)
+                return;
+
+            // Hem widget'ta hem sistem tepsisinde birebir aynı kompakt koyu menüyü aç.
+            var cursor = Forms.Control.MousePosition;
+            sharedMenu.Show(cursor);
+
+            // Menü dışına tıklandığında otomatik kapanması için odağı menüye geçir.
+            if (sharedMenu.Handle != IntPtr.Zero)
+                SetForegroundWindow(sharedMenu.Handle);
+        }
+
+        // Ortak Kompakt Menü ve Sistem Tepsisi (Tray Icon)
         private void InitializeTrayIcon()
         {
             var darkBg = Drawing.Color.FromArgb(30, 34, 44);
@@ -1784,7 +1598,7 @@ namespace TempWidgetV3
                 exitItem
             });
 
-            refreshTrayTexts = () =>
+            refreshMenuTexts = () =>
             {
                 topmostItem.Text = strings.MenuTopmost;
                 lockItem.Text = strings.MenuClickThrough;
@@ -1820,6 +1634,7 @@ namespace TempWidgetV3
 
             menu.Opening += (_, _) =>
             {
+                isContextMenuOpen = true;
                 topmostItem.Checked = Topmost;
                 lockItem.Checked = clickThrough;
                 startupItem.Checked = IsStartWithWindowsEnabled();
@@ -1836,6 +1651,18 @@ namespace TempWidgetV3
             };
 
             menu.Opened += (_, _) => ApplyRoundedCorners(menu.Handle);
+
+            menu.Closed += (_, _) =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    isContextMenuOpen = false;
+                    if (!isClosing && (!IsMouseOver || !hoverEnabled || clickThrough))
+                        AnimateLayersOpacity(fullBright: false);
+                });
+            };
+
+            sharedMenu = menu;
 
             var activeTheme = ResolveTheme(currentThemeKey);
             trayIcon = new Forms.NotifyIcon
@@ -2078,6 +1905,7 @@ namespace TempWidgetV3
                 trayIcon = null;
             }
 
+            sharedMenu = null;
             pollCts.Dispose();
             base.OnClosed(e);
         }
@@ -2155,6 +1983,10 @@ namespace TempWidgetV3
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DestroyIcon(IntPtr hIcon);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
