@@ -14,6 +14,7 @@ namespace TempWidgetV3
         public bool ClickThrough { get; set; } = false;
         public string ColorTheme { get; set; } = "OrangeGreen";
         public bool SuppressPawnIoPrompt { get; set; } = false;
+        public string Language { get; set; } = "Auto";
 
         private static string SettingsPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

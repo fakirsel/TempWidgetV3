@@ -32,15 +32,15 @@ namespace TempWidgetV3
         private const double ThreeDigitFontSize = 16.5;
         private const string StartupTaskName = "TempWidgetV3";
 
-        private sealed record ColorThemeDefinition(string Key, string Label, string CpuHex, string GpuHex);
+        private sealed record ColorThemeDefinition(string Key, string CpuHex, string GpuHex);
 
         private static readonly ColorThemeDefinition[] ColorThemes =
         [
-            new("OrangeGreen", "Turuncu & Yeşil", "#FF9F43", "#3DDC97"),
-            new("BlueOrange", "Buz Mavisi & Turuncu", "#38BDF8", "#FB923C"),
-            new("GreenCoral", "Yeşil & Mercan", "#4ADE80", "#FB7185"),
-            new("GoldBlue", "Altın & Buz Mavisi", "#FACC15", "#38BDF8"),
-            new("BluePurple", "Mavi & Mor (Klasik)", "#42B8FF", "#B18AFF")
+            new("OrangeGreen", "#FF9F43", "#3DDC97"),
+            new("BlueOrange", "#38BDF8", "#FB923C"),
+            new("GreenCoral", "#4ADE80", "#FB7185"),
+            new("GoldBlue", "#FACC15", "#38BDF8"),
+            new("BluePurple", "#42B8FF", "#B18AFF")
         ];
 
         private readonly object hardwareLock = new();
@@ -50,6 +50,9 @@ namespace TempWidgetV3
 
         private Computer computer;
         private Forms.NotifyIcon? trayIcon;
+        private Action? refreshTrayTexts;
+        private AppStrings strings = AppStrings.FromSetting("Auto");
+        private string currentLanguageSetting = "Auto";
         private double normalOpacity = 0.45;
         private bool hoverEnabled = true;
         private bool clickThrough;
@@ -64,6 +67,7 @@ namespace TempWidgetV3
             settings = WidgetSettings.Load();
             ApplyLoadedSettings();
             InitializeTrayIcon();
+            ApplyLanguage(settings.Language, save: false);
 
             computer = CreateAndOpenComputer();
 
@@ -139,11 +143,8 @@ namespace TempWidgetV3
 
             var answer = MessageBox.Show(
                 this,
-                "İşlemci (CPU) sıcaklığını okuyabilmek için ücretsiz ve Microsoft imzalı PawnIO sürücüsü gerekiyor.\n\n" +
-                "• Evet: Şimdi otomatik kur (winget)\n" +
-                "• Hayır: Şimdilik geç\n" +
-                "• İptal: Bir daha sorma",
-                "PawnIO Sürücüsü Gerekli",
+                strings.PawnIoPromptMessage,
+                strings.PawnIoPromptTitle,
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Information);
 
@@ -172,8 +173,8 @@ namespace TempWidgetV3
 
                 MessageBox.Show(
                     this,
-                    "PawnIO sürücüsü başarıyla kuruldu.\n\nCPU sıcaklığı birkaç saniye içinde görünmezse uygulamayı kapatıp tekrar açın veya bilgisayarı yeniden başlatın.",
-                    "Kurulum Tamamlandı",
+                    strings.PawnIoInstalledMessage,
+                    strings.PawnIoInstalledTitle,
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
@@ -181,8 +182,8 @@ namespace TempWidgetV3
             {
                 var openSite = MessageBox.Show(
                     this,
-                    "Otomatik kurulum tamamlanamadı (bu bilgisayarda winget bulunmuyor veya engellenmiş olabilir).\n\nResmi PawnIO indirme sayfası tarayıcıda açılsın mı?",
-                    "Manuel Kurulum Gerekli",
+                    strings.PawnIoManualMessage,
+                    strings.PawnIoManualTitle,
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 
@@ -330,21 +331,21 @@ namespace TempWidgetV3
 
         private async Task<bool> SetStartWithWindowsAsync(bool enabled)
         {
+            string taskDescription = strings.StartupTaskDescription;
+
             try
             {
                 // COM çağrısını arka planda çalıştırarak arayüzün donmasını önler.
                 bool success = await Task.Run(() => enabled
-                    ? EnableStartWithWindows()
+                    ? EnableStartWithWindows(taskDescription)
                     : DisableStartWithWindows());
 
                 if (!success && !isClosing)
                 {
                     MessageBox.Show(
                         this,
-                        enabled
-                            ? "Windows ile otomatik başlatma görevi oluşturulamadı."
-                            : "Windows ile otomatik başlatma görevi kaldırılamadı.",
-                        "Otomatik Başlatma",
+                        enabled ? strings.StartupEnableFailed : strings.StartupDisableFailed,
+                        strings.StartupDialogTitle,
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
                 }
@@ -357,7 +358,7 @@ namespace TempWidgetV3
             }
         }
 
-        private static bool EnableStartWithWindows()
+        private static bool EnableStartWithWindows(string taskDescription)
         {
             string? exePath = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(exePath))
@@ -389,7 +390,7 @@ namespace TempWidgetV3
 
                 string currentUser = GetCurrentWindowsUser();
 
-                taskDef.RegistrationInfo.Description = "TempWidgetV3 otomatik başlatma";
+                taskDef.RegistrationInfo.Description = taskDescription;
                 taskDef.Principal.UserId = currentUser;
                 taskDef.Principal.LogonType = 3; // TASK_LOGON_INTERACTIVE_TOKEN
                 taskDef.Principal.RunLevel = 1;  // TASK_RUNLEVEL_HIGHEST
@@ -470,6 +471,9 @@ namespace TempWidgetV3
 
         private void ApplyLoadedSettings()
         {
+            currentLanguageSetting = AppStrings.NormalizeLanguageSetting(settings.Language);
+            strings = AppStrings.FromSetting(currentLanguageSetting);
+
             Topmost = settings.Topmost;
             hoverEnabled = settings.HoverEnabled;
             normalOpacity = Math.Clamp(settings.NormalOpacity, 0.20, 1.0);
@@ -489,6 +493,63 @@ namespace TempWidgetV3
 
             ApplyColorTheme(settings.ColorTheme, save: false);
             AnimateLayersOpacity(fullBright: false, durationMs: 0);
+        }
+
+        private void ApplyLanguage(string? languageSetting, bool save = true)
+        {
+            currentLanguageSetting = AppStrings.NormalizeLanguageSetting(languageSetting);
+            strings = AppStrings.FromSetting(currentLanguageSetting);
+
+            ApplyWpfMenuLocalization();
+            refreshTrayTexts?.Invoke();
+            UpdateTrayTooltip();
+
+            if (save)
+                SaveSettings();
+        }
+
+        private void ApplyWpfMenuLocalization()
+        {
+            TopmostMenuItem.Header = strings.MenuTopmost;
+            ClickThroughMenuItem.Header = strings.MenuClickThrough;
+            StartWithWindowsMenuItem.Header = strings.MenuStartWithWindows;
+            HoverMenuItem.Header = strings.MenuHover;
+            OpacityMenuItem.Header = strings.MenuOpacity;
+            ColorThemeMenuItem.Header = strings.MenuColorTheme;
+            LanguageMenuItem.Header = strings.MenuLanguage;
+            ResetPositionMenuItem.Header = strings.MenuResetPosition;
+            DiagnosticsMenuItem.Header = strings.MenuDiagnostics;
+            ExitMenuItem.Header = strings.MenuExit;
+
+            foreach (var option in OpacityMenuItem.Items.OfType<MenuItem>())
+            {
+                if (double.TryParse(option.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+                {
+                    int bgPct = (int)Math.Round(val * 100);
+                    int textPct = (int)Math.Round(Math.Min(1.0, val + ContentOpacityBoost) * 100);
+                    option.Header = strings.FormatOpacityOption(bgPct, textPct);
+                }
+            }
+
+            foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
+            {
+                if (option.Tag is string key)
+                    option.Header = strings.GetThemeLabel(key);
+            }
+
+            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
+            {
+                if (option.Tag is string langTag)
+                {
+                    option.Header = langTag switch
+                    {
+                        "Auto" => strings.MenuLanguageAuto,
+                        "en" => strings.MenuLanguageEnglish,
+                        "tr" => strings.MenuLanguageTurkish,
+                        _ => option.Header
+                    };
+                }
+            }
         }
 
         private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
@@ -792,6 +853,7 @@ namespace TempWidgetV3
             settings.HoverEnabled = hoverEnabled;
             settings.ClickThrough = clickThrough;
             settings.ColorTheme = currentThemeKey;
+            settings.Language = currentLanguageSetting;
             settings.Save();
         }
 
@@ -813,6 +875,11 @@ namespace TempWidgetV3
             foreach (var option in ColorThemeMenuItem.Items.OfType<MenuItem>())
             {
                 option.IsChecked = string.Equals(option.Tag?.ToString(), currentThemeKey, StringComparison.OrdinalIgnoreCase);
+            }
+
+            foreach (var option in LanguageMenuItem.Items.OfType<MenuItem>())
+            {
+                option.IsChecked = string.Equals(option.Tag?.ToString(), currentLanguageSetting, StringComparison.OrdinalIgnoreCase);
             }
         }
 
@@ -868,6 +935,12 @@ namespace TempWidgetV3
                 ApplyColorTheme(themeKey);
         }
 
+        private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem item && item.Tag is string languageTag)
+                ApplyLanguage(languageTag);
+        }
+
         private void ResetPositionMenuItem_Click(object sender, RoutedEventArgs e) => ResetPosition();
         private void DiagnosticsMenuItem_Click(object sender, RoutedEventArgs e) => ShowSensorDiagnostics();
         private void ExitMenuItem_Click(object sender, RoutedEventArgs e) => Close();
@@ -917,13 +990,13 @@ namespace TempWidgetV3
                 Font = new Drawing.Font("Segoe UI", 9.5f)
             };
 
-            var topmostItem = new Forms.ToolStripMenuItem("Her şeyin üzerinde göster") { CheckOnClick = true };
+            var topmostItem = new Forms.ToolStripMenuItem(strings.MenuTopmost) { CheckOnClick = true };
             topmostItem.Click += (_, _) => Dispatcher.Invoke(() => SetTopmost(topmostItem.Checked));
 
-            var lockItem = new Forms.ToolStripMenuItem("Oyun kilidi (tıklama geçirgen)") { CheckOnClick = true };
+            var lockItem = new Forms.ToolStripMenuItem(strings.MenuClickThrough) { CheckOnClick = true };
             lockItem.Click += (_, _) => Dispatcher.Invoke(() => SetClickThrough(lockItem.Checked));
 
-            var startupItem = new Forms.ToolStripMenuItem("Windows ile başlat") { CheckOnClick = true };
+            var startupItem = new Forms.ToolStripMenuItem(strings.MenuStartWithWindows) { CheckOnClick = true };
             startupItem.Click += (_, _) => _ = Dispatcher.InvokeAsync(async () =>
             {
                 bool targetState = startupItem.Checked;
@@ -932,10 +1005,10 @@ namespace TempWidgetV3
                     startupItem.Checked = !targetState;
             });
 
-            var hoverItem = new Forms.ToolStripMenuItem("Fareyle üzerine gelince belirginleş") { CheckOnClick = true };
+            var hoverItem = new Forms.ToolStripMenuItem(strings.MenuHover) { CheckOnClick = true };
             hoverItem.Click += (_, _) => Dispatcher.Invoke(() => SetHoverEnabled(hoverItem.Checked));
 
-            var opacityRoot = new Forms.ToolStripMenuItem("Normal opaklık");
+            var opacityRoot = new Forms.ToolStripMenuItem(strings.MenuOpacity);
             opacityRoot.DropDown.BackColor = darkBg;
             opacityRoot.DropDown.ForeColor = lightText;
             opacityRoot.DropDown.Opened += (_, _) => ApplyRoundedCorners(opacityRoot.DropDown.Handle);
@@ -947,16 +1020,14 @@ namespace TempWidgetV3
             {
                 int bgPct = (int)Math.Round(level * 100);
                 int textPct = (int)Math.Round(Math.Min(1.0, level + ContentOpacityBoost) * 100);
-                string label = bgPct < 100 ? $"%{bgPct} (Yazı %{textPct})" : "%100";
-
-                var opt = new Forms.ToolStripMenuItem(label);
+                var opt = new Forms.ToolStripMenuItem(strings.FormatOpacityOption(bgPct, textPct));
                 double captured = level;
                 opt.Click += (_, _) => Dispatcher.Invoke(() => SetNormalOpacity(captured));
                 opacityRoot.DropDownItems.Add(opt);
                 opacityItems.Add((opt, captured));
             }
 
-            var themeRoot = new Forms.ToolStripMenuItem("Renk teması");
+            var themeRoot = new Forms.ToolStripMenuItem(strings.MenuColorTheme);
             themeRoot.DropDown.BackColor = darkBg;
             themeRoot.DropDown.ForeColor = lightText;
             themeRoot.DropDown.Opened += (_, _) => ApplyRoundedCorners(themeRoot.DropDown.Handle);
@@ -965,20 +1036,42 @@ namespace TempWidgetV3
 
             foreach (var theme in ColorThemes)
             {
-                var opt = new Forms.ToolStripMenuItem(theme.Label);
+                var opt = new Forms.ToolStripMenuItem(strings.GetThemeLabel(theme.Key));
                 string capturedKey = theme.Key;
                 opt.Click += (_, _) => Dispatcher.Invoke(() => ApplyColorTheme(capturedKey));
                 themeRoot.DropDownItems.Add(opt);
                 themeItems.Add((opt, capturedKey));
             }
 
-            var resetItem = new Forms.ToolStripMenuItem("Konumu sıfırla");
+            var languageRoot = new Forms.ToolStripMenuItem(strings.MenuLanguage);
+            languageRoot.DropDown.BackColor = darkBg;
+            languageRoot.DropDown.ForeColor = lightText;
+            languageRoot.DropDown.Opened += (_, _) => ApplyRoundedCorners(languageRoot.DropDown.Handle);
+
+            var languageItems = new List<(Forms.ToolStripMenuItem Item, string Tag)>();
+            foreach (string langTag in new[] { "Auto", "en", "tr" })
+            {
+                string initialText = langTag switch
+                {
+                    "Auto" => strings.MenuLanguageAuto,
+                    "en" => strings.MenuLanguageEnglish,
+                    _ => strings.MenuLanguageTurkish
+                };
+
+                var opt = new Forms.ToolStripMenuItem(initialText);
+                string capturedLang = langTag;
+                opt.Click += (_, _) => Dispatcher.Invoke(() => ApplyLanguage(capturedLang));
+                languageRoot.DropDownItems.Add(opt);
+                languageItems.Add((opt, capturedLang));
+            }
+
+            var resetItem = new Forms.ToolStripMenuItem(strings.MenuResetPosition);
             resetItem.Click += (_, _) => Dispatcher.Invoke(() => ResetPosition());
 
-            var diagItem = new Forms.ToolStripMenuItem("Sensör tanılama");
+            var diagItem = new Forms.ToolStripMenuItem(strings.MenuDiagnostics);
             diagItem.Click += (_, _) => Dispatcher.Invoke(ShowSensorDiagnostics);
 
-            var exitItem = new Forms.ToolStripMenuItem("Çıkış");
+            var exitItem = new Forms.ToolStripMenuItem(strings.MenuExit);
             exitItem.Click += (_, _) => Dispatcher.Invoke(Close);
 
             menu.Items.AddRange(new Forms.ToolStripItem[]
@@ -990,12 +1083,47 @@ namespace TempWidgetV3
                 hoverItem,
                 opacityRoot,
                 themeRoot,
+                languageRoot,
                 new Forms.ToolStripSeparator(),
                 resetItem,
                 diagItem,
                 new Forms.ToolStripSeparator(),
                 exitItem
             });
+
+            refreshTrayTexts = () =>
+            {
+                topmostItem.Text = strings.MenuTopmost;
+                lockItem.Text = strings.MenuClickThrough;
+                startupItem.Text = strings.MenuStartWithWindows;
+                hoverItem.Text = strings.MenuHover;
+                opacityRoot.Text = strings.MenuOpacity;
+                themeRoot.Text = strings.MenuColorTheme;
+                languageRoot.Text = strings.MenuLanguage;
+                resetItem.Text = strings.MenuResetPosition;
+                diagItem.Text = strings.MenuDiagnostics;
+                exitItem.Text = strings.MenuExit;
+
+                foreach (var (item, value) in opacityItems)
+                {
+                    int bgPct = (int)Math.Round(value * 100);
+                    int textPct = (int)Math.Round(Math.Min(1.0, value + ContentOpacityBoost) * 100);
+                    item.Text = strings.FormatOpacityOption(bgPct, textPct);
+                }
+
+                foreach (var (item, key) in themeItems)
+                    item.Text = strings.GetThemeLabel(key);
+
+                foreach (var (item, tag) in languageItems)
+                {
+                    item.Text = tag switch
+                    {
+                        "Auto" => strings.MenuLanguageAuto,
+                        "en" => strings.MenuLanguageEnglish,
+                        _ => strings.MenuLanguageTurkish
+                    };
+                }
+            };
 
             menu.Opening += (_, _) =>
             {
@@ -1009,6 +1137,9 @@ namespace TempWidgetV3
 
                 foreach (var (item, key) in themeItems)
                     item.Checked = key.Equals(currentThemeKey, StringComparison.OrdinalIgnoreCase);
+
+                foreach (var (item, tag) in languageItems)
+                    item.Checked = tag.Equals(currentLanguageSetting, StringComparison.OrdinalIgnoreCase);
             };
 
             menu.Opened += (_, _) => ApplyRoundedCorners(menu.Handle);
@@ -1047,8 +1178,8 @@ namespace TempWidgetV3
                 return;
 
             trayIcon.Text = clickThrough
-                ? "TempWidgetV3 (Kilitli - açmak için çift tıkla)"
-                : "TempWidgetV3 (Kilitlemek için çift tıkla)";
+                ? strings.TrayTooltipLocked
+                : strings.TrayTooltipUnlocked;
         }
 
         private static Drawing.Icon CreateTrayIcon(string cpuHex, string gpuHex)
@@ -1104,8 +1235,8 @@ namespace TempWidgetV3
                 var activeCpu = SelectCpuSensor(computer.Hardware);
                 var activeGpu = SelectGpuSensor(computer.Hardware);
 
-                result.AppendLine($"Seçili CPU Sensörü: {(activeCpu is not null ? $"{activeCpu.Name} ({activeCpu.Value:0.#} °C)" : "Bulunamadı")}");
-                result.AppendLine($"Seçili GPU Sensörü: {(activeGpu is not null ? $"{activeGpu.Name} ({activeGpu.Value:0.#} °C)" : "Bulunamadı")}");
+                result.AppendLine($"{strings.DiagnosticsSelectedCpu}: {(activeCpu is not null ? $"{activeCpu.Name} ({activeCpu.Value:0.#} °C)" : strings.DiagnosticsNotFound)}");
+                result.AppendLine($"{strings.DiagnosticsSelectedGpu}: {(activeGpu is not null ? $"{activeGpu.Name} ({activeGpu.Value:0.#} °C)" : strings.DiagnosticsNotFound)}");
                 result.AppendLine("========================================");
                 result.AppendLine();
 
@@ -1113,8 +1244,8 @@ namespace TempWidgetV3
                 {
                     UpdateHardware(hardware);
 
-                    result.AppendLine($"DONANIM: {hardware.Name}");
-                    result.AppendLine($"TÜR: {hardware.HardwareType}");
+                    result.AppendLine($"{strings.DiagnosticsHardwareLabel}: {hardware.Name}");
+                    result.AppendLine($"{strings.DiagnosticsTypeLabel}: {hardware.HardwareType}");
 
                     bool anyTemp = false;
                     foreach (var sensor in GetSensors(hardware))
@@ -1128,18 +1259,18 @@ namespace TempWidgetV3
                     }
 
                     if (!anyTemp)
-                        result.AppendLine("  (Sıcaklık sensörü bulunamadı)");
+                        result.AppendLine(strings.DiagnosticsNoTempForHardware);
 
                     result.AppendLine("----------------------------------------");
                 }
             }
 
-            string report = result.Length > 0 ? result.ToString() : "Sıcaklık sensörü bulunamadı.";
+            string report = result.Length > 0 ? result.ToString() : strings.DiagnosticsNoSensorsOverall;
 
             // Çok çekirdekli sistemlerde ekran taşmasını önlemek için kaydırılabilir ve kopyalanabilir pencere.
             var dialog = new Window
             {
-                Title = "TempWidgetV3 — Sensör Tanılama",
+                Title = strings.DiagnosticsWindowTitle,
                 Width = 480,
                 Height = 460,
                 MinWidth = 360,
@@ -1179,7 +1310,7 @@ namespace TempWidgetV3
 
             var copyButton = new Button
             {
-                Content = "Panoya Kopyala",
+                Content = strings.ButtonCopy,
                 Padding = new Thickness(14, 6, 14, 6),
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -1188,7 +1319,7 @@ namespace TempWidgetV3
                 try
                 {
                     Clipboard.SetText(report);
-                    copyButton.Content = "Kopyalandı";
+                    copyButton.Content = strings.ButtonCopied;
                 }
                 catch
                 {
@@ -1198,7 +1329,7 @@ namespace TempWidgetV3
 
             var closeButton = new Button
             {
-                Content = "Kapat",
+                Content = strings.ButtonClose,
                 Padding = new Thickness(18, 6, 18, 6),
                 IsDefault = true,
                 IsCancel = true

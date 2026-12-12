@@ -35,57 +35,67 @@
                 </ContextMenu.Resources>
 
                 <MenuItem x:Name="TopmostMenuItem"
-                          Header="Her şeyin üzerinde göster"
+                          Header="Always on top"
                           IsCheckable="True"
                           Click="TopmostMenuItem_Click"/>
 
                 <MenuItem x:Name="ClickThroughMenuItem"
-                          Header="Oyun kilidi (tıklama geçirgen)"
+                          Header="Game lock (click-through)"
                           IsCheckable="True"
                           Click="ClickThroughMenuItem_Click"/>
 
                 <MenuItem x:Name="StartWithWindowsMenuItem"
-                          Header="Windows ile başlat"
+                          Header="Start with Windows"
                           IsCheckable="True"
                           Click="StartWithWindowsMenuItem_Click"/>
 
                 <Separator Margin="4,2"/>
 
                 <MenuItem x:Name="HoverMenuItem"
-                          Header="Fareyle üzerine gelince belirginleş"
+                          Header="Brighten on mouse hover"
                           IsCheckable="True"
                           Click="HoverMenuItem_Click"/>
 
                 <MenuItem x:Name="OpacityMenuItem"
-                          Header="Normal opaklık">
-                    <MenuItem Header="%20 (Yazı %50)" IsCheckable="True" Tag="0.20" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="%30 (Yazı %60)" IsCheckable="True" Tag="0.30" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="%45 (Yazı %75)" IsCheckable="True" Tag="0.45" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="%60 (Yazı %90)" IsCheckable="True" Tag="0.60" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="%80 (Yazı %100)" IsCheckable="True" Tag="0.80" Click="OpacityMenuItem_Click"/>
-                    <MenuItem Header="%100" IsCheckable="True" Tag="1.00" Click="OpacityMenuItem_Click"/>
+                          Header="Normal opacity">
+                    <MenuItem Header="20% (Text 50%)" IsCheckable="True" Tag="0.20" Click="OpacityMenuItem_Click"/>
+                    <MenuItem Header="30% (Text 60%)" IsCheckable="True" Tag="0.30" Click="OpacityMenuItem_Click"/>
+                    <MenuItem Header="45% (Text 75%)" IsCheckable="True" Tag="0.45" Click="OpacityMenuItem_Click"/>
+                    <MenuItem Header="60% (Text 90%)" IsCheckable="True" Tag="0.60" Click="OpacityMenuItem_Click"/>
+                    <MenuItem Header="80% (Text 100%)" IsCheckable="True" Tag="0.80" Click="OpacityMenuItem_Click"/>
+                    <MenuItem Header="100%" IsCheckable="True" Tag="1.00" Click="OpacityMenuItem_Click"/>
                 </MenuItem>
 
                 <MenuItem x:Name="ColorThemeMenuItem"
-                          Header="Renk teması">
-                    <MenuItem Header="Turuncu &amp; Yeşil" IsCheckable="True" Tag="OrangeGreen" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Buz Mavisi &amp; Turuncu" IsCheckable="True" Tag="BlueOrange" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Yeşil &amp; Mercan" IsCheckable="True" Tag="GreenCoral" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Altın &amp; Buz Mavisi" IsCheckable="True" Tag="GoldBlue" Click="ColorThemeMenuItem_Click"/>
-                    <MenuItem Header="Mavi &amp; Mor (Klasik)" IsCheckable="True" Tag="BluePurple" Click="ColorThemeMenuItem_Click"/>
+                          Header="Color theme">
+                    <MenuItem Header="Orange &amp; Green" IsCheckable="True" Tag="OrangeGreen" Click="ColorThemeMenuItem_Click"/>
+                    <MenuItem Header="Ice Blue &amp; Orange" IsCheckable="True" Tag="BlueOrange" Click="ColorThemeMenuItem_Click"/>
+                    <MenuItem Header="Green &amp; Coral" IsCheckable="True" Tag="GreenCoral" Click="ColorThemeMenuItem_Click"/>
+                    <MenuItem Header="Gold &amp; Ice Blue" IsCheckable="True" Tag="GoldBlue" Click="ColorThemeMenuItem_Click"/>
+                    <MenuItem Header="Blue &amp; Purple (Classic)" IsCheckable="True" Tag="BluePurple" Click="ColorThemeMenuItem_Click"/>
+                </MenuItem>
+
+                <MenuItem x:Name="LanguageMenuItem"
+                          Header="Language / Dil">
+                    <MenuItem Header="Auto (System)" IsCheckable="True" Tag="Auto" Click="LanguageMenuItem_Click"/>
+                    <MenuItem Header="English" IsCheckable="True" Tag="en" Click="LanguageMenuItem_Click"/>
+                    <MenuItem Header="Türkçe" IsCheckable="True" Tag="tr" Click="LanguageMenuItem_Click"/>
                 </MenuItem>
 
                 <Separator Margin="4,2"/>
 
-                <MenuItem Header="Konumu sıfırla"
+                <MenuItem x:Name="ResetPositionMenuItem"
+                          Header="Reset position"
                           Click="ResetPositionMenuItem_Click"/>
 
-                <MenuItem Header="Sensör tanılama"
+                <MenuItem x:Name="DiagnosticsMenuItem"
+                          Header="Sensor diagnostics"
                           Click="DiagnosticsMenuItem_Click"/>
 
                 <Separator Margin="4,2"/>
 
-                <MenuItem Header="Çıkış"
+                <MenuItem x:Name="ExitMenuItem"
+                          Header="Exit"
                           Click="ExitMenuItem_Click"/>
             </ContextMenu>
         </Border.ContextMenu>

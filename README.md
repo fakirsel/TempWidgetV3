@@ -19,6 +19,7 @@ A lightweight, portable, dark-themed **CPU / GPU temperature desktop widget** de
 * **Single-Instance Guard (`Mutex`):** Prevents accidental duplicate instances, duplicate tray icons, and settings conflicts.
 * **Multi-GPU & Multi-Monitor Aware:** Prioritizes dedicated GPUs (`NVIDIA > AMD > Intel`) and automatically pulls the widget back on-screen if monitor layouts change.
 * **Scrollable Sensor Diagnostics:** Built-in dark diagnostics window listing all detected temperature sensors with a **Copy to Clipboard** button.
+* **Bilingual UI (English / Türkçe):** Automatically follows your Windows display language on startup, with an instant in-menu **Language / Dil** switcher (`Auto`, `English`, `Türkçe`).
 * **5 Color Themes & Persistent Settings:** All preferences are stored in `%AppData%\TempWidgetV3\settings.json`.
 
 ---

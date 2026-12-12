@@ -19,6 +19,7 @@ Windows 11 estetiğine uyumlu, kurulumsuz, hafif ve karanlık temalı **CPU / GP
 * **Tek Örnek Koruması (`Mutex`):** Uygulamanın yanlışlıkla birden fazla kez açılmasını engeller.
 * **Çoklu GPU & Monitör Güvenliği:** Harici GPU'yu (`NVIDIA > AMD > Intel`) önceliklendirir; ekran düzeni değiştiğinde dışarıda kalan widget'ı görünür alana çeker.
 * **Kaydırılabilir Sensör Tanılama:** Tüm algılanan sıcaklık sensörlerini listeleyen ve **Panoya Kopyala** butonuna sahip koyu tanılama penceresi içerir.
+* **Çift Dilli Arayüz (Türkçe / English):** Açılışta Windows sistem dilini otomatik algılar; menüdeki **Dil / Language** seçeneğiyle (`Otomatik`, `English`, `Türkçe`) anında değiştirilebilir.
 * **5 Renk Teması & Kalıcı Ayarlar:** Tüm tercihler `%AppData%\TempWidgetV3\settings.json` dosyasında saklanır.
 
 ---
